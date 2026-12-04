@@ -57,4 +57,4 @@ Failing to validate that a public key is within $[2, p-2]$ allows attackers to i
 #### Safe-Prime Generation Time:
 Generating a 256-bit safe prime ($p = 2q + 1$, where $q$ is also prime) took 0.3040 seconds in our benchmark test.
 #### Why 256 Bits Is Not Enough:
-A 256-bit prime field is far too small for modern cryptographic security. Advances in processing power and sub-exponential algorithms—specifically the Number Field Sieve (NFS)—can easily compute discrete logarithms in a 256-bit group, breaking its security. Secure production environments mandate significantly larger key sizes, typically requiring at least 2048-bit or 3072-bit finite field groups.
+A 256-bit prime field is far too small for modern cryptographic security. Advances in processing power and sub-exponential algorithms specifically the Number Field Sieve (NFS) can easily compute discrete logarithms in a 256-bit group, breaking its security. Secure production environments mandate significantly larger key sizes, typically requiring at least 2048-bit or 3072-bit finite field groups.
