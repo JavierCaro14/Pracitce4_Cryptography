@@ -58,3 +58,11 @@ Failing to validate that a public key is within $[2, p-2]$ allows attackers to i
 Generating a 256-bit safe prime ($p = 2q + 1$, where $q$ is also prime) took 0.3040 seconds in our benchmark test.
 #### Why 256 Bits Is Not Enough:
 A 256-bit prime field is far too small for modern cryptographic security. Advances in processing power and sub-exponential algorithms specifically the Number Field Sieve (NFS) can easily compute discrete logarithms in a 256-bit group, breaking its security. Secure production environments mandate significantly larger key sizes, typically requiring at least 2048-bit or 3072-bit finite field groups.
+
+## 6. B2: the transcript, the detection, and the question on knowing a key in advance.
+#### The Transcript: 
+In an unauthenticated Diffie-Hellman exchange, Mallory intercepts Alice's public key and substitutes her own public key to Bob, then intercepts Bob's public key and substitutes her own to Alice. This establishes two separate shared keys (Alice-Mallory and Bob-Mallory), allowing Mallory to transparently intercept, read, and re-encrypt secret messages in transit.
+#### The Detection: 
+When Bob's public key is authenticated via an RSA signature, Mallory attempts to replace Bob's public key with a fake key while forwarding Bob's original signature. Alice attempts to verify the signature against the received public key, detects the cryptographic mismatch, and raises a ValueError that halts the connection and exposes the man-in-the-middle attack.
+#### Knowing a Key in Advance: 
+Having Alice know Bob's public key in advance means she holds a pre-configured, trusted copy of his long-term verification key (or certificate) before the network session starts. This prevents an attacker from swapping public keys during the handshake because any unfamiliar or untrusted key will fail validation against the pre-shared root of trust.
