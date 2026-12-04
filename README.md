@@ -66,3 +66,22 @@ In an unauthenticated Diffie-Hellman exchange, Mallory intercepts Alice's public
 When Bob's public key is authenticated via an RSA signature, Mallory attempts to replace Bob's public key with a fake key while forwarding Bob's original signature. Alice attempts to verify the signature against the received public key, detects the cryptographic mismatch, and raises a ValueError that halts the connection and exposes the man-in-the-middle attack.
 #### Knowing a Key in Advance: 
 Having Alice know Bob's public key in advance means she holds a pre-configured, trusted copy of his long-term verification key (or certificate) before the network session starts. This prevents an attacker from swapping public keys during the handshake because any unfamiliar or untrusted key will fail validation against the pre-shared root of trust.
+
+## 7. C1: where a wrong password is detected. C2: why the service never contacts the KDC, and what it would cost if it did. C3: the cache size, the retention time, and the load-balancer question.
+#### C1: where a wrong password is detected:
+- Detection Point: A wrong password is detected during the initial Authentication Service (AS) Exchange (as_exchange).
+- How It Happens: The client derives its long-term key from the provided password and uses it to encrypt the pre-authentication timestamp (or decrypt the KDC's encrypted reply). When the password is incorrect, the derived key does not match the user's key stored in the KDC database, causing authenticated decryption (AES-GCM) to fail with a tag verification error (InvalidTag / PermissionError) before a valid TGT or session key can ever be established.
+#### C2: Why the Service Never Contacts the KDC, and What It Would Cost If It Did:
+##### Why It Never Contacts the KDC:
+The service already shares a long-term secret key with the KDC (derived locally from SERVICE_PASSWORD and salt_for(SERVICE)). Because the KDC encrypts the service ticket using this exact key, the service can decrypt the ticket offline, extract the client's identity and service_session_key, and independently validate the client's authenticator.
+
+##### The Cost If It Did: 
+Requiring the service to query the KDC on every client request would introduce significant network latency to every authentication, create a severe scalability bottleneck at the central KDC under high traffic, and turn the KDC into a single point of failure—if the KDC went down or experienced network issues, all application services would immediately stop accepting users.
+
+#### C3: the cache size, the retention time, and the load-balancer question.
+##### Cache Size:
+In our 20-minute simulation (1,200 requests at 1 per second), the replay cache stabilized at 301 entries (covering the SKEW window of 300 seconds plus the current timestamp) because expired entries older than now - SKEW are continuously pruned.
+##### Retention Time:
+Entries in our implementation are pruned once their timestamp falls behind now - SKEW (300 seconds in the past). However, in production systems that also accept timestamps up to now + SKEW (to tolerate fast client clocks), entries must theoretically be retained for $2 \times \text{SKEW}$ (600 seconds) so an authenticator created near the future boundary cannot be replayed once the server clock catches up.
+##### The Load-Balancer Question:
+If multiple service instances sit behind a load balancer without sharing a distributed replay cache (e.g., Redis), each server maintains its own isolated local cache. An attacker can intercept a valid (ticket, authenticator) pair sent to Server A and immediately replay it to Server B; because Server B has not seen that authenticator yet and the timestamp is still within SKEW, Server B will accept the replayed request.
