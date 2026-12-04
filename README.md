@@ -28,3 +28,22 @@ python tests/tests_kerberos.py
 - 2048-bit keypair time: 0.7418 seconds(over 5 runs)
 
 A 1024-bit key is no longer safe because computers have become much faster and mathematical methods for breaking large numbers (like factoring) have improved. Because of this, normally it is required at least 2048-bit keys to keep data secure.
+
+## 3. A2: textbook RSA is deterministic. Explain why that matters when the message is "yes" or "no".
+When textbook RSA encryption is deterministic, it means that encrypting the exact same message with the same public key will always produce the exact same ciphertext.
+
+When the possible messages are limited to just two options like "yes" or "no", this creates a massive security vulnerability:
+
+- Tiny Message Space: There are only two possible plaintexts.
+- Easy Guessing (Brute Force): An attacker who intercepts the ciphertext can simply take the public key and encrypt both "yes" and "no" themselves.
+- Compromised Confidentiality: One of their two test ciphertexts will match the intercepted ciphertext. The attacker instantly knows what the message was, completely breaking the privacy of the communication.
+
+To prevent this, real-world encryption adds random padding so that encrypting the same word twice results in completely different ciphertexts every time.
+
+## 4. A3: the forgery, why it works, and why PSS stops it.
+#### The Forgery:
+In textbook RSA signatures, an attacker can exploit multiplicative malleability by taking two valid signatures $s_1$ and $s_2$ for messages $m_1$ and $m_2$, and multiplying them together to create a brand new, verifiable signature $s = (s_1 \cdot s_2) \bmod n$ for the composite message $m = (m_1 \cdot m_2) \bmod n$ without ever possessing the private key.
+#### Why It Works:
+This vulnerability relies on the multiplicative homomorphism property of textbook RSA ($s^e \equiv m \bmod n$). Because raising the product of the signatures to the public exponent yields the product of the messages ($s^e \equiv (s_1 \cdot s_2)^e \equiv m_1 \cdot m_2 \pmod n$), the mathematical relationship holds true and causes the verification check to incorrectly accept the forged signature as authentic.
+#### Why PSS Stops It:
+PSS (Probabilistic Signature Scheme) prevents this attack by introducing a random cryptographic salt and a strict structural padding layout into the message block before it is signed. Because multiplying two PSS-signed blocks together completely destroys this required internal padding and structural layout, the verification check fails immediately.
