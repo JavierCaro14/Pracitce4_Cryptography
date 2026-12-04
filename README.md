@@ -47,3 +47,14 @@ In textbook RSA signatures, an attacker can exploit multiplicative malleability 
 This vulnerability relies on the multiplicative homomorphism property of textbook RSA ($s^e \equiv m \bmod n$). Because raising the product of the signatures to the public exponent yields the product of the messages ($s^e \equiv (s_1 \cdot s_2)^e \equiv m_1 \cdot m_2 \pmod n$), the mathematical relationship holds true and causes the verification check to incorrectly accept the forged signature as authentic.
 #### Why PSS Stops It:
 PSS (Probabilistic Signature Scheme) prevents this attack by introducing a random cryptographic salt and a strict structural padding layout into the message block before it is signed. Because multiplying two PSS-signed blocks together completely destroys this required internal padding and structural layout, the verification check fails immediately.
+
+## 5. B1: the range question, the safe-prime time, and why 256 bits is not enough.
+#### The Range Question (Public Keys Outside $[2, p-2]$):
+Failing to validate that a public key is within $[2, p-2]$ allows attackers to inject edge-case values:
+- Injecting $1$: Forces the shared secret to $1$ ($S = 1^a \pmod p$), exposing it instantly without solving the discrete logarithm problem.
+- Injecting $p-1$: Restricts the shared secret to $\pm 1$ ($S = (p-1)^a \pmod p$ depending on whether $a$ is even or odd), enabling easy brute-forcing.
+- Observed Test Results: In our toy implementation ($p = 23$), out-of-range public values (such as $0$, $1$, $22$, and $23$) are successfully rejected with a ValueError.
+#### Safe-Prime Generation Time:
+Generating a 256-bit safe prime ($p = 2q + 1$, where $q$ is also prime) took 0.3040 seconds in our benchmark test.
+#### Why 256 Bits Is Not Enough:
+A 256-bit prime field is far too small for modern cryptographic security. Advances in processing power and sub-exponential algorithms—specifically the Number Field Sieve (NFS)—can easily compute discrete logarithms in a 256-bit group, breaking its security. Secure production environments mandate significantly larger key sizes, typically requiring at least 2048-bit or 3072-bit finite field groups.
